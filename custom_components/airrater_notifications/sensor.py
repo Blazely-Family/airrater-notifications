@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -17,6 +17,7 @@ from .const import (
     CATEGORY_ICONS,
     DEFAULT_ICON,
     DOMAIN,
+    LEVEL_INDEX,
 )
 from .hub import AirRaterHub, Reading
 
@@ -36,16 +37,17 @@ async def async_setup_entry(
         entry_type=DeviceEntryType.SERVICE,
     )
     summary = AirRaterSummarySensor(hub, entry.entry_id, device)
-    async_add_entities(
-        [summary]
-        + [AirRaterLevelSensor(hub, entry.entry_id, device, k) for k in hub.readings]
-    )
+    def _for(key: str) -> list[SensorEntity]:
+        return [
+            AirRaterLevelSensor(hub, entry.entry_id, device, key),
+            AirRaterIndexSensor(hub, entry.entry_id, device, key),
+        ]
+
+    async_add_entities([summary] + [e for k in hub.readings for e in _for(k)])
 
     @callback
     def _new_category(reading: Reading) -> None:
-        async_add_entities(
-            [AirRaterLevelSensor(hub, entry.entry_id, device, reading.key)]
-        )
+        async_add_entities(_for(reading.key))
 
     hub.set_new_category_callback(_new_category)
 
@@ -86,6 +88,27 @@ class AirRaterLevelSensor(_AirRaterEntity):
         if reading is None:
             return {}
         return {ATTR_CATEGORY: reading.category, ATTR_UPDATED: reading.updated}
+
+
+class AirRaterIndexSensor(_AirRaterEntity):
+    """The same level as a number, kept in long-term statistics for graphs."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, hub: AirRaterHub, entry_id: str, device: DeviceInfo, key: str
+    ) -> None:
+        super().__init__(hub, device)
+        self._key = key
+        category = hub.readings[key].category
+        self._attr_unique_id = f"{entry_id}_{key}_index"
+        self._attr_name = f"{category} index"
+        self._attr_icon = CATEGORY_ICONS.get(category.lower(), DEFAULT_ICON)
+
+    @property
+    def native_value(self) -> float | None:
+        reading = self._hub.readings.get(self._key)
+        return LEVEL_INDEX.get(reading.level.lower()) if reading else None
 
 
 class AirRaterSummarySensor(_AirRaterEntity):

@@ -52,6 +52,10 @@ async def test_categories_appear_as_they_arrive(
     assert grass.attributes["updated"] == "2026-11-27T21:13:07+00:00"
     assert grass.attributes["icon"] == "mdi:grass"
     assert hass.states.get("sensor.airrater_other_allergens").state == "High"
+    index = hass.states.get("sensor.airrater_grass_pollen_index")
+    assert index.state == "2"
+    assert index.attributes["state_class"] == "measurement"
+    assert hass.states.get("sensor.airrater_other_allergens_index").state == "3"
 
     summary = hass.states.get("sensor.airrater_summary")
     assert summary.state == "2"
@@ -67,13 +71,16 @@ async def test_categories_appear_as_they_arrive(
     assert ids == {
         "sensor.airrater_summary",
         "sensor.airrater_grass_pollen",
+        "sensor.airrater_grass_pollen_index",
         "sensor.airrater_other_allergens",
+        "sensor.airrater_other_allergens_index",
     }
 
     # A new level replaces the old one in place.
     notify(hass, "Low Grass Pollen", T0 + 86400000)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.airrater_grass_pollen").state == "Low"
+    assert hass.states.get("sensor.airrater_grass_pollen_index").state == "1"
     assert hass.states.get("sensor.airrater_summary").state == "2"
 
 

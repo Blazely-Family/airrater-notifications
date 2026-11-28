@@ -14,6 +14,9 @@ level for each category.
 - One sensor per category, named after it: `sensor.airrater_grass_pollen`,
   `sensor.airrater_other_allergens`, and so on. The state is the level
   ("Moderate"); the `updated` attribute is when the alert arrived.
+- A number for each level alongside, `sensor.airrater_<category>_index`
+  (pollen and allergens Low 1 to Extreme 4; air quality Very Good 1 to
+  Hazardous 6), kept in long-term statistics for bar graphs.
 - A category AirRater has never sent before gets its sensor the first time it
   arrives.
 - `sensor.airrater_summary`: how many categories have a reading, with all of
