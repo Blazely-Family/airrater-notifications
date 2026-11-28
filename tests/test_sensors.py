@@ -65,8 +65,10 @@ async def test_categories_appear_as_they_arrive(
     ]
 
     # All on one AirRater device.
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
-    assert device.name == "AirRater"
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert [d.name for d in devices] == ["AirRater"]
+    device = devices[0]
+    assert (DOMAIN, entry.entry_id) in device.identifiers
     ids = {e.entity_id for e in er.async_entries_for_device(er.async_get(hass), device.id)}
     assert ids == {
         "sensor.airrater_summary",
