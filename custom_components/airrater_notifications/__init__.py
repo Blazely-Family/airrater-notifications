@@ -16,11 +16,14 @@ type AirRaterConfigEntry = ConfigEntry[AirRaterHub]
 
 async def async_setup_entry(hass: HomeAssistant, entry: AirRaterConfigEntry) -> bool:
     """Restore the readings, add the sensors, then follow the notifications."""
+    conf = {**entry.data, **entry.options}
+    if entry.unique_id != conf[CONF_SOURCE]:
+        hass.config_entries.async_update_entry(entry, unique_id=conf[CONF_SOURCE])
     hub = AirRaterHub(
         hass,
         entry.entry_id,
-        entry.data[CONF_SOURCE],
-        entry.data.get(CONF_PACKAGE, DEFAULT_PACKAGE),
+        conf[CONF_SOURCE],
+        conf.get(CONF_PACKAGE, DEFAULT_PACKAGE),
     )
     await hub.async_load()
     entry.runtime_data = hub

@@ -20,7 +20,25 @@
   },
   "entity": {
     "sensor": {
-      "summary": { "name": "Summary" }
+      "summary": {
+        "name": "Summary"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AirRater source",
+        "description": "Where AirRater's alerts are read from. Readings already held are kept.",
+        "data": {
+          "source_entity": "Last notification sensor",
+          "package": "AirRater app id"
+        },
+        "data_description": {
+          "source_entity": "The Companion app's Last notification sensor on the device running AirRater.",
+          "package": "Only notifications from this app are read. Leave as is unless AirRater's app id changes."
+        }
+      }
     }
   }
 }

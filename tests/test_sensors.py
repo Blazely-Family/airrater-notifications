@@ -128,3 +128,35 @@ async def test_current_notification_taken_at_setup(
     notify(hass, "Moderate Grass Pollen", T0)
     await setup(hass, entry)
     assert hass.states.get("sensor.airrater_grass_pollen").state == "Moderate"
+
+
+async def test_configure_moves_to_another_device(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await setup(hass, entry)
+    notify(hass, "Moderate Grass Pollen", T0)
+    await hass.async_block_till_done()
+
+    phone = "sensor.rack_phone_last_notification"
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"source_entity": phone, "package": "com.senset.airrater"}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.unique_id == phone
+
+    # Readings held are kept, and the new device feeds the same sensors.
+    assert hass.states.get("sensor.airrater_grass_pollen").state == "Moderate"
+    hass.states.async_set(
+        phone,
+        "Forecast for your saved location: Howrah",
+        {"package": "com.senset.airrater", "android.title": "Low Grass Pollen", "post_time": T0 + 86400000},
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.airrater_grass_pollen").state == "Low"
+    # The old source no longer counts.
+    notify(hass, "Extreme Grass Pollen", T0 + 2 * 86400000)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.airrater_grass_pollen").state == "Low"
