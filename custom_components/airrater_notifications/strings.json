@@ -40,5 +40,21 @@
         }
       }
     }
+  },
+  "services": {
+    "record": {
+      "name": "Record an alert",
+      "description": "Record an AirRater alert the device missed, as if it had arrived.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "The alert title, '<Level> <Category>'."
+        },
+        "when": {
+          "name": "When",
+          "description": "When the alert was sent. Defaults to now."
+        }
+      }
+    }
   }
 }

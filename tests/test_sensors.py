@@ -1,10 +1,12 @@
 """Readings, new categories, restarts and the summary."""
 
+import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.airrater_notifications.const import DOMAIN
@@ -160,3 +162,24 @@ async def test_configure_moves_to_another_device(
     notify(hass, "Extreme Grass Pollen", T0 + 2 * 86400000)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.airrater_grass_pollen").state == "Low"
+
+
+async def test_record_action_fills_a_missed_alert(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    await setup(hass, entry)
+    await hass.services.async_call(
+        DOMAIN,
+        "record",
+        {"title": "Moderate Other Allergens", "when": "2026-11-30 08:10:29"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.airrater_other_allergens")
+    assert state.state == "Moderate"
+    assert state.attributes["updated"].startswith("2026-11-30T")
+
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            DOMAIN, "record", {"title": "Moderate"}, blocking=True
+        )

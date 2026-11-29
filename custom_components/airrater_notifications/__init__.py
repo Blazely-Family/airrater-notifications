@@ -2,16 +2,60 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+import voluptuous as vol
 
-from .const import CONF_PACKAGE, CONF_SOURCE, DEFAULT_PACKAGE
-from .hub import AirRaterHub
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
+
+from .const import CONF_PACKAGE, CONF_SOURCE, DEFAULT_PACKAGE, DOMAIN
+from .hub import AirRaterHub, parse_title
+
+SERVICE_RECORD = "record"
+ATTR_TITLE_FIELD = "title"
+ATTR_WHEN = "when"
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+RECORD_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_TITLE_FIELD): cv.string,
+        vol.Optional(ATTR_WHEN): cv.datetime,
+    }
+)
 
 PLATFORMS = [Platform.SENSOR]
 
 type AirRaterConfigEntry = ConfigEntry[AirRaterHub]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the record action, for an alert the device missed."""
+
+    async def _record(call: ServiceCall) -> None:
+        parsed = parse_title(call.data[ATTR_TITLE_FIELD])
+        if parsed is None:
+            raise ServiceValidationError(
+                "Title must be '<Level> <Category>', e.g. 'Moderate Other Allergens'"
+            )
+        hubs = [
+            e.runtime_data
+            for e in hass.config_entries.async_entries(DOMAIN)
+            if e.state is ConfigEntryState.LOADED
+        ]
+        if not hubs:
+            raise ServiceValidationError("AirRater Notifications is not set up")
+        when = call.data.get(ATTR_WHEN) or dt_util.now()
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=dt_util.get_default_time_zone())
+        hubs[0].async_record(*parsed, dt_util.as_utc(when))
+
+    hass.services.async_register(DOMAIN, SERVICE_RECORD, _record, schema=RECORD_SCHEMA)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AirRaterConfigEntry) -> bool:

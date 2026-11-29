@@ -1,0 +1,11 @@
+record:
+  fields:
+    title:
+      required: true
+      example: "Moderate Other Allergens"
+      selector:
+        text:
+    when:
+      example: "2026-11-30 08:10:29"
+      selector:
+        datetime:

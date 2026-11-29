@@ -24,6 +24,18 @@ level for each category.
   [list-popup](https://github.com/Blazely-Family/list-popup).
 - Levels and their times are kept across restarts.
 
+## Filling in a missed alert
+
+If the device missed an alert (two arriving at once can collapse into one),
+record it by hand with the **AirRater Notifications: Record an alert** action:
+
+```yaml
+action: airrater_notifications.record
+data:
+  title: Moderate Other Allergens
+  when: "2026-11-30 08:10:29"  # optional, local time; defaults to now
+```
+
 ## Setup
 
 1. On an Android phone or tablet, install AirRater and the Home Assistant
