@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -13,7 +15,10 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_PACKAGE, CONF_SOURCE, DEFAULT_PACKAGE, DOMAIN
-from .hub import AirRaterHub, parse_title
+from .hub import AirRaterHub
+from .title import parse_title
+
+_LOGGER = logging.getLogger(__name__)
 
 SERVICE_RECORD = "record"
 ATTR_TITLE_FIELD = "title"
@@ -39,9 +44,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def _record(call: ServiceCall) -> None:
         parsed = parse_title(call.data[ATTR_TITLE_FIELD])
         if parsed is None:
-            raise ServiceValidationError(
-                "Title must be '<Level> <Category>', e.g. 'Moderate Other Allergens'"
-            )
+            # Not an alert (e.g. AirRater's daily forecast): ignore it quietly,
+            # so a phone automation forwarding every notification stays happy.
+            _LOGGER.debug("Not an AirRater alert, ignored: %r", call.data[ATTR_TITLE_FIELD])
+            return
         hubs = [
             e.runtime_data
             for e in hass.config_entries.async_entries(DOMAIN)

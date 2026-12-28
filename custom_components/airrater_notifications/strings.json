@@ -48,7 +48,7 @@
       "fields": {
         "title": {
           "name": "Title",
-          "description": "The alert title, '<Level> <Category>'."
+          "description": "The alert title: the level, then the category. Titles that are not alerts are ignored."
         },
         "when": {
           "name": "When",

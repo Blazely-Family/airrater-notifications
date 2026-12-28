@@ -1,16 +1,14 @@
 """Readings, new categories, restarts and the summary."""
 
-import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.airrater_notifications.const import DOMAIN
-from custom_components.airrater_notifications.hub import parse_title
+from custom_components.airrater_notifications.title import parse_title
 
 from .conftest import SOURCE, notify, setup
 
@@ -24,6 +22,9 @@ def test_parse_title() -> None:
     assert parse_title("Elevated Woodsmoke Risk") == ("Elevated", "Woodsmoke Risk")
     assert parse_title("High") is None
     assert parse_title("") is None
+    # Not alerts: no level word we know, no category we know.
+    assert parse_title("Forecast for your saved location: Somewhere") is None
+    assert parse_title("Timer done") is None
 
 
 async def test_user_flow(hass: HomeAssistant) -> None:
@@ -179,7 +180,8 @@ async def test_record_action_fills_a_missed_alert(
     assert state.state == "Moderate"
     assert state.attributes["updated"].startswith("2026-11-30T")
 
-    with pytest.raises(ServiceValidationError):
-        await hass.services.async_call(
-            DOMAIN, "record", {"title": "Moderate"}, blocking=True
-        )
+    # Anything that is not an alert is ignored quietly, with no new sensor.
+    for title in ("Moderate", "Forecast for your saved location: Somewhere"):
+        await hass.services.async_call(DOMAIN, "record", {"title": title}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.airrater_summary").state == "1"
