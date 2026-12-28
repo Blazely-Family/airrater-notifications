@@ -19,6 +19,11 @@ level for each category.
   Hazardous 6), kept in long-term statistics for bar graphs.
 - A category AirRater has never sent before gets its sensor the first time it
   arrives.
+- Notifications that are not alerts, such as the daily forecast, are ignored.
+  A title is an alert when it starts with a known level word (Low, Moderate,
+  High, Very High, Extreme, Very Good, Good, Fair, Poor, Very Poor, Hazardous)
+  or ends in a known category (Grass Pollen, Other Allergens, Air Quality,
+  Thunderstorm Asthma, Woodsmoke Risk).
 - `sensor.airrater_summary`: how many categories have a reading, with all of
   them in its `items` attribute (`name`, `level`, `icon`, `since`), ready for a
   [list-popup](https://github.com/Blazely-Family/list-popup).
@@ -35,6 +40,9 @@ data:
   title: Moderate Other Allergens
   when: "2026-11-30 08:10:29"  # optional, local time; defaults to now
 ```
+
+A title that is not an alert is ignored, so a phone automation can pass every
+AirRater notification straight to this action.
 
 ## Setup
 

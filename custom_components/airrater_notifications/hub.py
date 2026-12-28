@@ -17,9 +17,9 @@ from .const import (
     ATTR_POST_TIME,
     ATTR_TITLE,
     DOMAIN,
-    LEVELS,
     STORAGE_VERSION,
 )
+from .title import parse_title
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,17 +49,6 @@ def _post_time(value: object) -> datetime | None:
         return dt_util.utc_from_timestamp(float(value) / 1000)
     except (TypeError, ValueError, OverflowError):
         return None
-
-
-def parse_title(title: str) -> tuple[str, str] | None:
-    """Split "<Level> <Category>" into (level, category)."""
-    title = " ".join(str(title or "").split())
-    for level in LEVELS:
-        if title.lower().startswith(level.lower() + " "):
-            category = title[len(level) + 1 :].strip()
-            return (level, category) if category else None
-    level, _, category = title.partition(" ")
-    return (level, category) if level and category else None
 
 
 class AirRaterHub:
@@ -130,7 +119,7 @@ class AirRaterHub:
         title = state.attributes.get(ATTR_TITLE)
         parsed = parse_title(title)
         if parsed is None:
-            _LOGGER.warning("AirRater notification title not understood: %r", title)
+            _LOGGER.debug("Not an AirRater alert, ignored: %r", title)
             return
         self.async_record(*parsed, when)
 
